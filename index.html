@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#15233c" />
+    <meta name="description" content="Határvölgy — Az előrölt évek. Körökre osztott népmesei nyomozós játék." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Határvölgy" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <!-- Link preview card (a shared link shows this). The picture is made by art/tools/make-og.mjs and is
+         not precached for offline play. Image URLs must be absolute: chat apps do not resolve relative ones. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Határvölgy" />
+    <meta property="og:title" content="Határvölgy — Az előrölt évek" />
+    <meta property="og:description" content="Körökre osztott népmesei nyomozós játék. Valaki éveket őröltetett az Öreg Malommal." />
+    <meta property="og:url" content="https://mavrikneedahug.github.io/hatarvolgy-demo/" />
+    <meta property="og:locale" content="hu_HU" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta property="og:image" content="https://mavrikneedahug.github.io/hatarvolgy-demo/og.jpg" />
+    <meta property="og:image:secure_url" content="https://mavrikneedahug.github.io/hatarvolgy-demo/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Határvölgy: népmesei papírkivágás, malom, híd és folyó éjjel, alatta öt helyszín érme." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Határvölgy — Az előrölt évek" />
+    <meta name="twitter:description" content="Körökre osztott népmesei nyomozós játék. Valaki éveket őröltetett az Öreg Malommal." />
+    <meta name="twitter:image" content="https://mavrikneedahug.github.io/hatarvolgy-demo/og.jpg" />
+    <meta name="twitter:image:alt" content="Határvölgy: népmesei papírkivágás, malom, híd és folyó éjjel, alatta öt helyszín érme." />
+    <title>Határvölgy</title>
+    <!-- The wood's dark before any stylesheet (src/ui/theme.css --wood-2): a load never flashes the browser's own colour (HV-772). -->
+    <style>html{background-color:#22160d}</style>
+    <script>
+      // The text size switch (src/ui/textsize.ts), applied before the first paint so the page does not jump.
+      try { if (localStorage.getItem("hv-text") === "big") document.documentElement.setAttribute("data-text", "big"); } catch (e) {}
+      // The language (src/ui/lang.ts decides the same way): the link's ?lang=, the kept "hv-lang", the device, else English.
+      (function () {
+        var LANGS = ["hu", "en"];
+        function known(v) { v = (v || "").trim().toLowerCase(); return LANGS.indexOf(v) >= 0 ? v : null; }
+        var asked = null, stored = null, device = null;
+        try { asked = known(new URLSearchParams(location.search).get("lang")); } catch (e) {}
+        try { stored = known(localStorage.getItem("hv-lang")); } catch (e) {}
+        var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+        for (var i = 0; i < list.length && !device; i++) device = known(String(list[i]).split(/[-_]/)[0]);
+        var lang = asked || stored || device || "en";
+        document.documentElement.lang = lang;
+        // The install manifest in that language (src/build/pwa-plugin.ts): its name, and a start in that language.
+        var m = document.querySelector && document.querySelector('link[rel="manifest"]');
+        if (m && lang !== "hu") m.setAttribute("href", "./manifest." + lang + ".webmanifest");
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-C62qvDor.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BtwpJDyM.css">
+  </head>
+  <body>
+    <noscript><p style="padding:24px;font:18px/1.5 Georgia,serif;color:#ede6d6">A játékhoz JavaScript kell. / The game needs JavaScript.</p></noscript>
+    <div id="app"></div>
+    <script>
+      // The page turn's end frame (src/ui/book.ts FRAME_KEY, HV-772): the chapter's page as the leaf left it, drawn before the
+      // game mounts so the reload shows no frame without the book. Inert and only a picture; main.ts replaces it.
+      try {
+        var hvFrame = sessionStorage.getItem("hv-book-frame");
+        if (hvFrame) {
+          sessionStorage.removeItem("hv-book-frame");
+          var hvApp = document.getElementById("app");
+          hvApp.innerHTML = hvFrame;
+          var hvMain = hvApp.firstElementChild;
+          if (hvMain) {
+            hvMain.setAttribute("data-placeholder", "");
+            hvMain.setAttribute("inert", "");
+            hvMain.style.animation = "none";
+          } else hvApp.replaceChildren();
+        }
+      } catch (e) {}
+    </script>
+    <script>
+      // A rescue for a page that never draws (lesson HV-068): if a script file fails to load, drop the offline
+      // copy and the service worker once and load afresh; if it fails again, say so instead of a white screen.
+      // A game that is only slow (weak signal) is never wiped: after 10 s it gets a "still loading" line with a
+      // reload button, which src/ui/main.ts clears before the game draws. Plain old script: it must run where
+      // the game does not.
+      (function () {
+        var KEY = "hv-rescued";
+        var NOTE = "hv-rescue-note";
+        // One text per language of src/ui/lang.ts LANGS; any other reads the English one.
+        var SAY = {
+          hu: { failed: "A játék nem tudott elindulni. Nézd meg, van-e net, és töltsd újra; ha így sem megy, nyisd meg Chrome-ban.", slow: "Még töltődik a játék… Gyenge a jel?", reload: "Újratöltés" },
+          en: { failed: "The game could not start. Check the connection and reload; if it still fails, open it in Chrome.", slow: "The game is still loading… Weak signal?", reload: "Reload" }
+        };
+        function say() { return SAY[document.documentElement.lang] || SAY.en; }
+        function drawn() { var a = document.getElementById("app"); var f = a && a.firstElementChild; return f && f.id !== NOTE && !f.hasAttribute("data-placeholder"); }
+        function show(text, button) {
+          var a = document.getElementById("app");
+          if (!a || drawn()) return;
+          a.innerHTML = '<p id="' + NOTE + '" style="padding:24px;font:18px/1.5 Georgia,serif;color:#ede6d6">' + text +
+            (button ? ' <button type="button" style="font:inherit;margin-top:12px;padding:8px 16px">' + say().reload + '</button>' : '') + '</p>';
+          var b = a.querySelector("button");
+          if (b) b.onclick = function () { location.reload(); };
+        }
+        function rescue() {
+          if (drawn()) return;
+          try { if (sessionStorage.getItem(KEY)) return show(say().failed, true); sessionStorage.setItem(KEY, "1"); } catch (e) { return show(say().failed, true); }
+          var sw = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]);
+          sw.then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })
+            .then(function () { return window.caches ? caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }) : null; })
+            .then(function () { location.reload(); }, function () { location.reload(); });
+        }
+        function slow() { show(say().slow, true); }
+        window.addEventListener("error", function (e) { if (e.target && e.target.tagName === "SCRIPT") rescue(); }, true);
+        setTimeout(slow, 10000);
+      })();
+    </script>
+  </body>
+</html>
